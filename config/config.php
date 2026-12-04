@@ -9,10 +9,20 @@ require_once(__DIR__ . '/../functions/csrf.php');
 
 define('BASE_URL','http://localhost/blitz');
 
-define('DB_HOST','localhost');
-define('DB_NAME','blitz_db');
-define('DB_USER','root');
-define('DB_PASS','');
+
+//Require Composer Autoload
+require_once(__DIR__ . '/../vendor/autoload.php');
+
+//Load .env from the root directory (one level up from config/)
+$dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/../');
+$dotenv->load();
+
+//Define constants using the .env variables, with fallbacks just in case
+define('DB_HOST', $_ENV['DB_HOST'] ?? '');
+define('DB_NAME', $_ENV['DB_NAME'] ??'');
+define('DB_USER', $_ENV['DB_USER'] ?? '');
+define('DB_PASS', $_ENV['DB_PASS'] ?? ''); // Note: DB_PASS constant, but DB_PASSWORD in .env
+
 
 try{
     $pdo =new PDO(
