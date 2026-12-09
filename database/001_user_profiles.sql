@@ -60,3 +60,67 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 
     UNIQUE KEY uniq_active_user_profile (user_id, profile_id, assignment_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================
+-- SEED DATA: profiles
+-- Domain-specific roles managers can assign to team members.
+--
+-- profile_key   : stable identifier used in code (never rename)
+-- profile_label : human-readable name shown in the UI
+-- profile_description : short explanation for the manager
+--
+-- INSERT IGNORE makes this file safe to re-run — existing
+-- keys are skipped, new ones are added.
+--
+-- To clone this template for a different domain (e.g. clinic,
+-- school), delete these rows and insert the new set. The
+-- schema does not change.
+-- ============================================================
+
+INSERT IGNORE INTO profiles
+(
+    profile_key,
+    profile_label,
+    profile_description
+)
+VALUES
+(
+    'project_manager',
+    'Project Manager',
+    'Oversees project timelines, budgets, and team assignments.'
+),
+(
+    'site_engineer',
+    'Site Engineer',
+    'Verifies on-site progress and technical compliance.'
+),
+(
+    'inspector',
+    'Inspector',
+    'Performs quality and safety inspections on active sites.'
+),
+(
+    'accountant',
+    'Accountant',
+    'Handles commission disbursements and financial records.'
+),
+(
+    'contractor',
+    'Contractor',
+    'External party executing construction work on assigned projects.'
+),
+(
+    'architect',
+    'Architect',
+    'Designs plans and reviews structural changes.'
+),
+(
+    'safety_officer',
+    'Safety Officer',
+    'Enforces safety regulations and incident reporting.'
+),
+(
+    'procurement_officer',
+    'Procurement Officer',
+    'Sources materials and manages supplier contracts.'
+);
