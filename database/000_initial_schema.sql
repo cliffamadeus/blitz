@@ -13,8 +13,6 @@ CREATE TABLE IF NOT EXISTS activity_logs(
     activity_log_created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- September 7, 2026
-
 CREATE TABLE IF NOT EXISTS users(
     user_id INT AUTO_INCREMENT PRIMARY KEY,
 
@@ -103,3 +101,10 @@ CREATE TABLE IF NOT EXISTS password_reset_requests (
 
     UNIQUE KEY uniq_pending_per_user (user_id, reset_pending_marker)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE users
+    ADD COLUMN user_google_id     VARCHAR(255) UNIQUE NULL AFTER user_password,
+    ADD COLUMN user_auth_provider ENUM('local','google') NOT NULL DEFAULT 'local' AFTER user_role,
+    ADD COLUMN user_avatar_url    VARCHAR(255) NULL AFTER user_auth_provider;
+
+ALTER TABLE users MODIFY user_password VARCHAR(255) NULL;
