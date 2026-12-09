@@ -30,6 +30,20 @@ CREATE TABLE IF NOT EXISTS users (
                                     ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ============================================================
+-- COLUMN: user_must_change_password
+-- Set to 1 when an account is created with a temporary password
+-- (e.g. the manager's "Add Team Member" flow).
+--
+-- loginUser() returns 'must_change_password' when this is 1,
+-- and the login page redirects to /auth/change-password.php.
+-- The flag is cleared when the user saves a new password.
+-- ============================================================
+
+ALTER TABLE users
+    ADD COLUMN user_must_change_password TINYINT(1) NOT NULL DEFAULT 0
+    AFTER user_verified;
+
 
 -- ============================================================
 -- TABLE: activity_logs

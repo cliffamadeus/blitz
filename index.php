@@ -1,32 +1,25 @@
 <?php
 require_once 'config/config.php';
 
-if(isset($_SESSION['user_id'])){
+if (isset($_SESSION['user_id'])) {
     header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
     exit;
 }
 
-$error='';
+$error = '';
 
-if($_SERVER['REQUEST_METHOD'] === 'POST'){
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     requireCsrfToken();
 
-    $login = trim($_POST['login'] ?? '');
+    $login    = trim($_POST['login'] ?? '');
     $password = $_POST['password'] ?? '';
 
     $error = 'Invalid login credentials';
 
-    if ($login==='' || $password ===''){
-        
-        // Log incomplete login attempt
-    logActivity(
-        $pdo,
-        null,
-        $login,
-        'login',
-        'failed'
-    );
+    if ($login === '' || $password === '') {
+
+        logActivity($pdo, null, $login, 'login', 'failed');
 
     } else {
 
@@ -35,6 +28,19 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         if ($result === true) {
 
             header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+            exit;
+
+        } elseif ($result === 'must_change_password') {
+
+            logActivity(
+                $pdo,
+                $_SESSION['user_id'],
+                $_SESSION['user_email'] ?? null,
+                $_SESSION['user_role'] . '-login-first-time',
+                'success'
+            );
+
+            header('Location: ' . BASE_URL . '/auth/change-password.php');
             exit;
 
         } elseif ($result === 'active_session') {
@@ -51,9 +57,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         }
     }
 }
-
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -64,21 +68,18 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
 <body>
 
 <form method="POST">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generateCsrfToken()) ?>">
     <label>Username or Email</label>
-    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generateCsrfToken()) ?>" >
     <input type="text" name="login" required>
-    <br>
-    <br>
+    <br><br>
     <label>Password</label>
-    <input type="password" name="password"required>
+    <input type="password" name="password" required>
     <br>
     <button type="submit">Sign In</button>
 </form>
 
 <?php if ($error !== ''): ?>
-    <p>
-        <?= htmlspecialchars($error) ?>
-    </p>
+    <p><?= htmlspecialchars($error) ?></p>
 <?php endif; ?>
 
 <?php if (isset($_GET['timeout'])): ?>

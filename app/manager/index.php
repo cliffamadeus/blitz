@@ -151,8 +151,15 @@ if ($section === 'team' && $action === 'invite' && $_SERVER['REQUEST_METHOD'] ==
 
                     // Create the user. Role is HARD-CODED to 'user'. Never trust POST.
                     $stmt = $pdo->prepare("
-                        INSERT INTO users (user_email, user_username, user_password, user_role, user_verified)
-                        VALUES (?, ?, ?, 'user', 1)
+                        INSERT INTO users (
+                            user_email,
+                            user_username,
+                            user_password,
+                            user_role,
+                            user_verified,
+                            user_must_change_password
+                        )
+                        VALUES (?, ?, ?, 'user', 1, 1)
                     ");
                     $stmt->execute([$email, $username, password_hash('password123', PASSWORD_DEFAULT)]);
 
