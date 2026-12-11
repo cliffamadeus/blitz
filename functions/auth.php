@@ -1,4 +1,5 @@
 <?php
+
 // Login
 function loginUser($pdo, $login, $password)
 {
@@ -9,7 +10,8 @@ function loginUser($pdo, $login, $password)
             user_username,
             user_password,
             user_role,
-            user_verified
+            user_verified,
+            user_must_change_password
         FROM users
         WHERE user_email = :login
         OR user_username = :login
@@ -17,10 +19,7 @@ function loginUser($pdo, $login, $password)
     ";
 
     $stmt = $pdo->prepare($sql);
-
-    $stmt->execute([
-        'login' => $login
-    ]);
+    $stmt->execute(['login' => $login]);
 
     $user = $stmt->fetch();
 
@@ -55,14 +54,21 @@ function loginUser($pdo, $login, $password)
 
     // Log complete login attempt
     logActivity(
-        $pdo,$_SESSION['user_id'],
+        $pdo,
+        $_SESSION['user_id'],
         $_SESSION['user_email'],
         $_SESSION['user_role'] . '-login',
         'success'
     );
 
+    // First-time login: force password change before entering the app
+    if (!empty($user['user_must_change_password'])) {
+        return 'must_change_password';
+    }
+
     return true;
 }
+
 
 // Authentication
 function requireLogin()
@@ -84,14 +90,38 @@ function requireRole($role)
         http_response_code(403);
         die('Access denied.');
     }
+
+    // First-time password gate: block every protected page
+    if (mustChangePassword($GLOBALS['pdo'])) {
+        header('Location: ' . BASE_URL . '/auth/change-password.php');
+        exit;
+    }
 }
+
+
+// Returns true if the current user still needs to set a new password
+function mustChangePassword($pdo)
+{
+    if (!isset($_SESSION['user_id'])) {
+        return false;
+    }
+
+    $stmt = $pdo->prepare("
+        SELECT user_must_change_password
+        FROM users
+        WHERE user_id = ?
+    ");
+    $stmt->execute([$_SESSION['user_id']]);
+
+    return (int) $stmt->fetchColumn() === 1;
+}
+
 
 // Logout
 function logoutUser($pdo)
 {
     // Log logout activity
     if (isset($_SESSION['user_id'])) {
-
         logActivity(
             $pdo,
             $_SESSION['user_id'],
@@ -99,7 +129,6 @@ function logoutUser($pdo)
             $_SESSION['user_role'] . '-logout',
             'success'
         );
-
     }
 
     // End database session
@@ -113,4 +142,3 @@ function logoutUser($pdo)
         session_destroy();
     }
 }
-?>
