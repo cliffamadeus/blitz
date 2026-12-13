@@ -1,47 +1,84 @@
+
 <?php
 
 /**
- * Generates a secure hash for a given ID.
- * Example: 1 becomes "MQ==.a8f9b2..."
+ * Generates a signed, URL-safe identifier.
  */
-function generateSecureId($id) {
-    $id = (int)$id;
-    
-    // 1. Encode the ID in base64
-    $encodedId = base64_encode($id);
-    
-    // 2. Generate a signature using the secret salt
-    $signature = hash_hmac('sha256', $encodedId, SECURE_URL_SALT);
-    
-    // 3. Combine them
+function generateSecureId($id): string
+{
+    $id = filter_var($id, FILTER_VALIDATE_INT);
+
+    if ($id === false || $id <= 0) {
+        throw new InvalidArgumentException('Invalid ID.');
+    }
+
+    $encodedId = base64_encode((string) $id);
+
+    $signature = hash_hmac(
+        'sha256',
+        $encodedId,
+        SECURE_URL_SALT
+    );
+
     return $encodedId . '.' . $signature;
 }
 
+/**
+ * Verifies a secure identifier.
+ * Returns the original integer ID or false.
+ */
+function verifySecureId($secureId)
+{
+    if (!is_string($secureId) || $secureId === '') {
+        return false;
+    }
 
-// Verifies a secure hash and returns the original ID, or false if tampered.
-function verifySecureId($secureId) {
-    if (empty($secureId)) return false;
-
-    // Split the string by the dot
     $parts = explode('.', $secureId);
-    
-    // If it doesn't have exactly 2 parts, it's invalid
+
     if (count($parts) !== 2) {
         return false;
     }
-    
-    list($encodedId, $providedSignature) = $parts;
-    
-    // Re-generate the signature based on the provided encoded ID
-    $expectedSignature = hash_hmac('sha256', $encodedId, SECURE_URL_SALT);
-    
-    // Compare securely
-    if (hash_equals($expectedSignature, $providedSignature)) {
-        // Decode and return the real ID
-        return (int)base64_decode($encodedId);
+
+    [$encodedId, $providedSignature] = $parts;
+
+    // Validate signature format.
+    if (!preg_match('/^[a-f0-9]{64}$/', $providedSignature)) {
+        return false;
     }
-    
-    // Tampered URL
-    return false;
+
+    // Validate Base64 format.
+    $decodedId = base64_decode($encodedId, true);
+
+    if ($decodedId === false) {
+        return false;
+    }
+
+    // Ensure canonical Base64 encoding.
+    if (base64_encode($decodedId) !== $encodedId) {
+        return false;
+    }
+
+    // Validate decoded ID.
+    if (!ctype_digit($decodedId)) {
+        return false;
+    }
+
+    $id = filter_var($decodedId, FILTER_VALIDATE_INT);
+
+    if ($id === false || $id <= 0) {
+        return false;
+    }
+
+    // Verify HMAC signature.
+    $expectedSignature = hash_hmac(
+        'sha256',
+        $encodedId,
+        SECURE_URL_SALT
+    );
+
+    if (!hash_equals($expectedSignature, $providedSignature)) {
+        return false;
+    }
+
+    return $id;
 }
-?>
