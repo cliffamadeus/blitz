@@ -6,6 +6,7 @@ require_once(__DIR__ . '/../functions/auth.php');
 require_once(__DIR__ . '/../functions/redirect.php');
 require_once(__DIR__ . '/../functions/session.php');
 require_once(__DIR__ . '/../functions/csrf.php');
+require_once(__DIR__ . '/../functions/secure-url.php');
 
 define('BASE_URL','http://localhost/blitz');
 
@@ -23,6 +24,8 @@ define('DB_NAME', $_ENV['DB_NAME'] ??'');
 define('DB_USER', $_ENV['DB_USER'] ?? '');
 define('DB_PASS', $_ENV['DB_PASS'] ?? ''); // Note: DB_PASS constant, but DB_PASSWORD in .env
 
+// Add Secure Salt
+define('SECURE_URL_SALT', $_ENV['SECURE_URL_SALT'] ?? 'fallback_secret_key_change_me');
 
 try{
     $pdo =new PDO(
